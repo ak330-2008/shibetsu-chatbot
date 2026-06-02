@@ -1,0 +1,963 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>標津町 出生届・子育て支援チャットボット試作品</title>
+  <style>
+    :root {
+      --bg: #f6f8fb;
+      --panel: #ffffff;
+      --text: #1f2937;
+      --muted: #5b6675;
+      --line: #d9e0ea;
+      --primary: #0f766e;
+      --primary-dark: #0b5f59;
+      --notice: #fff7df;
+      --notice-line: #efd27b;
+      --bot: #eef7f5;
+      --user: #e8f0ff;
+      --danger: #8a2d20;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+    }
+
+    .app {
+      max-width: 980px;
+      margin: 0 auto;
+      padding: 24px 16px 40px;
+    }
+
+    header { margin-bottom: 18px; }
+
+    h1 {
+      margin: 0 0 8px;
+      font-size: clamp(1.5rem, 4vw, 2.15rem);
+      line-height: 1.25;
+    }
+
+    .lead {
+      margin: 0;
+      color: var(--muted);
+      font-size: 1rem;
+    }
+
+    .notice {
+      background: var(--notice);
+      border: 1px solid var(--notice-line);
+      border-radius: 8px;
+      padding: 12px 14px;
+      margin: 18px 0;
+      color: #5f4a00;
+    }
+
+    .privacy {
+      color: var(--danger);
+      font-weight: 700;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 280px;
+      gap: 16px;
+      align-items: start;
+    }
+
+    .chat,
+    .side {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 8px;
+    }
+
+    .chat {
+      min-height: 620px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .messages {
+      flex: 1;
+      padding: 18px;
+      overflow: auto;
+      max-height: 560px;
+    }
+
+    .message {
+      display: flex;
+      margin: 0 0 14px;
+    }
+
+    .bubble {
+      width: fit-content;
+      max-width: min(760px, 100%);
+      border-radius: 8px;
+      padding: 12px 14px;
+      border: 1px solid var(--line);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .bot .bubble { background: var(--bot); }
+
+    .user { justify-content: flex-end; }
+
+    .user .bubble { background: var(--user); }
+
+    .bubble a {
+      color: #075985;
+      font-weight: 700;
+    }
+
+    .plain-line {
+      min-height: 1.6em;
+    }
+
+    .source-box {
+      margin-top: 8px;
+      padding: 10px 12px;
+      border: 2px solid #0f766e;
+      border-radius: 8px;
+      background: #ffffff;
+      white-space: normal;
+    }
+
+    .source-title {
+      font-weight: 800;
+      margin-bottom: 6px;
+      color: #0b5f59;
+    }
+
+    .source-item + .source-item {
+      margin-top: 8px;
+    }
+
+    .composer {
+      border-top: 1px solid var(--line);
+      padding: 14px;
+      background: #fbfcfe;
+    }
+
+    label {
+      display: block;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 90px;
+      resize: vertical;
+      border: 1px solid #b8c2d0;
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 1rem;
+      font-family: inherit;
+      background: #fff;
+      color: var(--text);
+    }
+
+    .actions,
+    .category-list {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+    }
+
+    .actions { margin-top: 10px; }
+
+    button {
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 14px;
+      font-weight: 700;
+      font-size: 0.96rem;
+      cursor: pointer;
+      background: var(--primary);
+      color: white;
+    }
+
+    button:hover,
+    button:focus-visible { background: var(--primary-dark); }
+
+    button.secondary,
+    .example,
+    .category {
+      background: #e7edf4;
+      color: #263241;
+      border: 1px solid #d4dce8;
+    }
+
+    button.secondary:hover,
+    button.secondary:focus-visible,
+    .example:hover,
+    .example:focus-visible,
+    .category:hover,
+    .category:focus-visible { background: #d8e2ee; }
+
+    .hint {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .side { padding: 16px; }
+
+    h2 {
+      font-size: 1.05rem;
+      margin: 0 0 10px;
+    }
+
+    .example-list {
+      display: grid;
+      gap: 8px;
+      margin-bottom: 18px;
+    }
+
+    .example {
+      text-align: left;
+      width: 100%;
+      font-weight: 600;
+    }
+
+    .category-list {
+      margin-bottom: 18px;
+    }
+
+    .category-prompt {
+      background: #e8f7f4;
+      border: 2px solid var(--primary);
+      border-radius: 8px;
+      color: #0b5f59;
+      font-size: 1.08rem;
+      font-weight: 800;
+      margin: 0 0 12px;
+      padding: 12px 14px;
+    }
+
+    .source-list {
+      padding-left: 18px;
+      margin: 0;
+      color: var(--muted);
+      font-size: 0.92rem;
+    }
+
+    .source-list a { color: #075985; }
+
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 1fr; }
+      .chat { min-height: 560px; }
+    }
+
+    @media (max-width: 600px) {
+      .app {
+        padding: 16px 10px 28px;
+      }
+
+      h1 {
+        font-size: 1.45rem;
+      }
+
+      .notice,
+      .category-prompt,
+      .composer,
+      .side {
+        padding: 12px;
+      }
+
+      .category-list {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 8px;
+      }
+
+      .category,
+      .example,
+      .actions button {
+        width: 100%;
+      }
+
+      .actions {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .messages {
+        padding: 12px;
+        max-height: 520px;
+      }
+
+      .bubble {
+        width: 100%;
+        max-width: 100%;
+        padding: 11px 12px;
+      }
+
+      textarea {
+        min-height: 84px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="app">
+    <header>
+      <h1>標津町 制度案内チャット</h1>
+      <p class="lead">出生届、子育て支援、転入届、ごみ、補助金について質問できます。</p>
+    </header>
+
+    <div class="notice">
+      AIによる案内です。<br>
+      最新情報や個別の事情については、担当窓口または標津町公式サイトをご確認ください。<br>
+      <span class="privacy">個人情報は入力しないでください。</span><br>
+      <br>
+      名前、住所、電話番号、マイナンバー、口座番号などは入力不要です。
+    </div>
+
+    <div class="category-prompt">まずカテゴリを選択してください</div>
+
+    <div class="category-list" aria-label="カテゴリ">
+      <button class="category" type="button" data-question="出生届について知りたい">出生届</button>
+      <button class="category" type="button" data-question="子育て支援について知りたい">子育て支援</button>
+      <button class="category" type="button" data-question="転入届について知りたい">転入届</button>
+      <button class="category" type="button" data-question="ごみについて知りたい">ごみ</button>
+      <button class="category" type="button" data-question="補助金について知りたい">補助金</button>
+    </div>
+
+    <div class="layout">
+      <section class="chat" aria-label="チャット">
+        <div id="messages" class="messages" aria-live="polite"></div>
+        <form id="chatForm" class="composer">
+          <label for="question">質問を入力してください</label>
+          <textarea id="question" placeholder="まずカテゴリを選択してください"></textarea>
+          <div class="actions">
+            <button type="submit">質問する</button>
+            <button class="secondary" type="button" id="clearButton">最初から</button>
+          </div>
+          <p class="hint">質問する前に、上のカテゴリを選択してください。</p>
+        </form>
+      </section>
+
+      <aside class="side">
+        <h2 id="exampleTitle">質問例</h2>
+        <div class="example-list" id="exampleList">
+        </div>
+
+        <h2>確認した主な情報</h2>
+        <ul class="source-list">
+          <li><a href="https://www.shibetsutown.jp/life/?content=647" target="_blank" rel="noopener">戸籍の届出（出生届）</a></li>
+          <li><a href="https://www.shibetsutown.jp/education/?content=680" target="_blank" rel="noopener">子育て案内所</a></li>
+          <li><a href="https://www.shibetsutown.jp/welfare/?content=653" target="_blank" rel="noopener">児童手当</a></li>
+          <li><a href="https://www.shibetsutown.jp/welfare/?content=650" target="_blank" rel="noopener">子ども医療費助成制度</a></li>
+          <li><a href="https://www.shibetsutown.jp/welfare/?content=671" target="_blank" rel="noopener">出産祝金の給付</a></li>
+        </ul>
+      </aside>
+    </div>
+  </main>
+
+  <script>
+    const sourceLabels = {
+      birth: "標津町公式サイト「戸籍の届出（出生届）」 https://www.shibetsutown.jp/life/?content=647",
+      guide: "標津町公式サイト「子育て案内所」 https://www.shibetsutown.jp/education/?content=680",
+      allowance: "標津町公式サイト「児童手当」 https://www.shibetsutown.jp/welfare/?content=653",
+      medical: "標津町公式サイト「子ども医療費助成制度」 https://www.shibetsutown.jp/welfare/?content=650",
+      gift: "標津町公式サイト「出産祝金の給付」 https://www.shibetsutown.jp/welfare/?content=671",
+      garbageList: "標津町公式サイト「ごみ収集日程・ごみ分別一覧表」 https://www.shibetsutown.jp/life/?content=609",
+      moveIn: "標津町公式サイト「住所に関する届出・証明書」 https://www.shibetsutown.jp/life/?content=360",
+      myNumber: "標津町公式サイト「マイナンバーカード」 https://www.shibetsutown.jp/life/?content=389",
+      subsidy: "標津町公式サイト「補助・助成」 https://www.shibetsutown.jp/purpose/?purpose=8",
+      childSupportPayment: "標津町公式サイト「物価高対応子育て応援手当のご案内」 https://www.shibetsutown.jp/education/?content=740"
+    };
+
+    const answers = [
+      {
+        keywords: ["出生届", "生まれ", "カテゴリ"],
+        title: "出生届",
+        answer: "出生届は、赤ちゃんが生まれたことを戸籍に記録するための届出です。",
+        procedure: "生まれてから14日以内に、役場の戸籍窓口へ提出します。届出人は原則として父または母です。",
+        contact: "標津町役場1階 住民生活課 戸籍・国民年金担当（4番窓口）／0153-85-7243",
+        note: "期限が近い場合や個別の事情がある場合は、窓口へ確認してください。",
+        sources: [sourceLabels.birth]
+      },
+      {
+        keywords: ["いつ", "期限", "何日", "14"],
+        exampleQuestions: ["出生届はいつまでに出す？"],
+        title: "出生届の期限",
+        answer: "出生届は、赤ちゃんが生まれてから14日以内に提出します。",
+        procedure: "標津町では、役場1階の住民生活課 戸籍・国民年金担当（4番窓口）が窓口です。",
+        contact: "住民生活課 戸籍・国民年金担当／0153-85-7243",
+        note: "出生届に関する個別判断は、この試作品では行いません。",
+        sources: [sourceLabels.birth]
+      },
+      {
+        keywords: ["必要", "持ち物", "書類", "母子"],
+        exampleQuestions: ["出生届に必要なものは？"],
+        title: "出生届に必要なもの",
+        answer: "標津町の案内では、出生届には出生証明書と母子健康手帳が必要です。",
+        procedure: "出生証明書には、医師または助産師の証明が必要です。",
+        contact: "住民生活課 戸籍・国民年金担当／0153-85-7243",
+        note: "名前に使える文字には制限があります。迷う場合は提出前に確認してください。",
+        sources: [sourceLabels.birth]
+      },
+      {
+        keywords: ["どこ", "窓口", "場所", "届出地"],
+        exampleQuestions: ["出生届はどこに出す？"],
+        title: "出生届を出す場所",
+        answer: "標津町では、役場1階の住民生活課 戸籍・国民年金担当（4番窓口）が出生届の窓口です。",
+        procedure: "届出地は、所在地・本籍地・出生地です。",
+        contact: "住民生活課 戸籍・国民年金担当／0153-85-7243",
+        note: "標津町で手続きできるか迷う場合は、窓口へ確認してください。",
+        sources: [sourceLabels.birth]
+      },
+      {
+        keywords: ["子育て支援", "子育て", "支援"],
+        title: "子育て支援",
+        answer: "標津町では、子育て相談、児童手当、子ども医療費助成、出産祝金などの子育て支援があります。",
+        procedure: "知りたい制度名を入力すると、この試作品で用意した範囲の案内を表示します。",
+        contact: "制度により問い合わせ先が異なります。子育て相談・出産祝金は保健福祉センター、児童手当・医療費助成は住民生活課が主な窓口です。",
+        note: "対象要件や必要書類は制度ごとに異なります。",
+        sources: [sourceLabels.guide, sourceLabels.allowance, sourceLabels.medical, sourceLabels.gift]
+      },
+      {
+        keywords: ["児童手当", "手当", "金額", "支給", "高校"],
+        title: "児童手当",
+        answer: "児童手当は、0歳から18歳に達する日以後の最初の3月31日までの子を養育している方が対象です。",
+        procedure: "申請は、事由が発生した日から15日以内に、役場窓口またはマイナポータルで行います。",
+        contact: "住民生活課／0153-85-7243",
+        note: "公務員の方は勤務先からの支給です。",
+        sources: [sourceLabels.allowance]
+      },
+      {
+        keywords: ["医療費", "医療", "助成", "無料", "病院"],
+        title: "子ども医療費助成",
+        answer: "標津町には、標津町に住所がある18歳までの子どもを対象にした子ども医療費助成制度があります。",
+        procedure: "医療費にかかる一部負担金の全額を助成する制度です。",
+        contact: "住民生活課 5番窓口／0153-85-7243",
+        note: "入院時の食事療養費、室料差額、健康診断、予防接種、文書料など保険外の費用は対象外です。",
+        sources: [sourceLabels.medical]
+      },
+      {
+        keywords: ["相談", "子育て案内所", "悩み", "育児"],
+        title: "子育て相談",
+        answer: "子育て案内所では、健康、情緒、生活習慣、こども園や学校、家庭のことなどを相談できます。",
+        procedure: "電話相談と面接相談を受け付けています。",
+        contact: "保健福祉センター「ひまわり」／月曜日から金曜日 8時30分から17時15分／0153-82-1515",
+        note: "相談は無料です。必要に応じて専門部署につなげる案内があります。",
+        sources: [sourceLabels.guide]
+      },
+      {
+        keywords: ["出産祝金", "祝金", "お祝い", "給付", "出産祝い"],
+        title: "出産祝金",
+        answer: "標津町では、新生児の誕生を祝福し、子育てを支援するため、申請に基づき出産祝金を給付する制度があります。",
+        procedure: "詳しい対象や要件は、保健福祉センターの子育て支援担当へ確認してください。",
+        contact: "保健福祉センター 子育て支援担当／0153-82-1515",
+        note: "令和7年4月1日から、妊婦のための支援給付金（国事業）と合算して支給する案内があります。",
+        sources: [sourceLabels.gift]
+      },
+      {
+        keywords: ["転入届", "必要", "持ち物", "書類", "転出証明書", "本人確認"],
+        title: "転入届に必要なもの",
+        answer: "転入届には、前住所地で交付された転出証明書、本人確認書類、マイナンバーカードをお持ちの方はマイナンバーカードが必要です。",
+        procedure: "標津町へ転入したときは、役場の住民生活課で転入届の手続きをします。",
+        contact: "住民生活課／0153-85-7243",
+        note: "本人または世帯主以外の代理人が届け出る場合、委任状が必要になる場合があります。個別の事情は窓口へ確認してください。",
+        sources: [sourceLabels.moveIn]
+      },
+      {
+        keywords: ["転入届", "いつ", "期限", "何日", "14"],
+        title: "転入届の期限",
+        answer: "転入届は、転入した日から14日以内に届け出ます。",
+        procedure: "本人または世帯主が、標津町役場の住民生活課で手続きします。",
+        contact: "住民生活課／0153-85-7243",
+        note: "本人または世帯主以外の代理人は、委任状が必要になる場合があります。",
+        sources: [sourceLabels.moveIn]
+      },
+      {
+        keywords: ["マイナンバーカード", "マイナカード", "カード", "手続き", "電子証明書"],
+        title: "マイナンバーカードの手続き",
+        answer: "転入後は、マイナンバーカードの住所変更手続きが必要になる場合があります。",
+        procedure: "マイナンバーカードを持っている方は、転入届の手続き時に窓口へカードを持参してください。",
+        contact: "住民生活課／0153-85-7243",
+        note: "個別状況により必要な手続きが異なる場合があります。住民生活課へ確認してください。このチャットに暗証番号や個人番号は入力しないでください。",
+        sources: [sourceLabels.myNumber]
+      },
+      {
+        keywords: ["ごみ", "ゴミ", "ごみカテゴリ", "分別"],
+        title: "ごみ",
+        answer: "標津町のごみは、燃やせるごみ、燃やせないごみ、資源ごみ、粗大ごみ、危険ごみなどに分けて出します。",
+        procedure: "品目ごとの詳しい分別は、標津町のごみ分別表またはしべつ町のごみ分別辞典で確認してください。",
+        contact: "住民生活課／0153-85-7243",
+        note: "収集日や袋の条件は地区や年度で変わる場合があります。最新情報は公式サイトを確認してください。",
+        sources: [sourceLabels.garbageList]
+      },
+      {
+        keywords: ["燃えるごみ", "燃やせるごみ", "可燃", "燃える"],
+        title: "燃えるごみ",
+        answer: "燃やせるごみには、生ごみ、紙・布・木・皮・プラスチック・ゴム類、貝殻、ペットの砂などが含まれます。",
+        procedure: "町の指定ごみ袋に入れて、収集日程に従って出してください。",
+        contact: "住民生活課／0153-85-7243",
+        note: "50cmを超えるものは粗大ごみとして扱われます。",
+        sources: [sourceLabels.garbageList]
+      },
+      {
+        keywords: ["燃えないごみ", "燃やせないごみ", "不燃", "燃えない"],
+        title: "燃えないごみ",
+        answer: "燃やせないごみには、陶磁器、ガラス類、刃物などが含まれます。",
+        procedure: "町の指定ごみ袋に入れて、収集日程に従って出してください。",
+        contact: "住民生活課／0153-85-7243",
+        note: "刃物など鋭利なものは、新聞紙などで包んでください。",
+        sources: [sourceLabels.garbageList]
+      },
+      {
+        keywords: ["資源ごみ", "リサイクル", "空缶", "びん", "ペットボトル", "白トレー", "発泡", "容器包装", "段ボール", "新聞", "雑誌", "紙パック"],
+        title: "資源ごみ",
+        answer: "資源ごみには、空缶、びん、ペットボトル、白トレー、発泡スチロール、容器包装、段ボール、新聞、雑誌、紙パックなどがあります。",
+        procedure: "区分ごとに分けて出します。資源ごみは透明または半透明の市販ポリ袋を使う案内があります。",
+        contact: "住民生活課／0153-85-7243",
+        note: "資源ごみ袋としてレジ袋は使用できません。袋のサイズなどの条件は公式資料で確認してください。",
+        sources: [sourceLabels.garbageList]
+      },
+      {
+        keywords: ["粗大ごみ", "粗大", "大型ごみ", "大きいごみ", "大型"],
+        title: "粗大ごみ",
+        answer: "粗大ごみには、50cm以上の木製品類や、布団、じゅうたん、ソファーなどが含まれます。",
+        procedure: "収集日程や出し方は、標津町のごみ分別表・収集日程で確認してください。",
+        contact: "住民生活課／0153-85-7243",
+        note: "50cmを超えるものは、燃やせる素材でも粗大ごみとして扱われる場合があります。",
+        sources: [sourceLabels.garbageList]
+      },
+      {
+        keywords: ["乾電池", "電池", "アルカリ電池", "マンガン電池"],
+        title: "乾電池",
+        answer: "乾電池は、危険ごみまたはその他のごみとして分別して出す対象です。",
+        procedure: "透明な袋に入れて出す案内があります。収集日程や出し方は、ごみ分別表・分別辞典で確認してください。",
+        contact: "住民生活課／0153-85-7243",
+        note: "充電式電池やボタン電池などは扱いが異なる場合があります。品目ごとの判断は公式の分別辞典を確認してください。",
+        sources: [sourceLabels.garbageList]
+      },
+      {
+        keywords: ["スプレー缶", "カセットガス", "カセットボンベ", "ガス缶"],
+        title: "スプレー缶",
+        answer: "スプレー缶、カセットガス缶は、危険ごみとして扱う案内があります。",
+        procedure: "中身を使い切ってから、収集日程や分別表に従って出してください。",
+        contact: "住民生活課／0153-85-7243",
+        note: "令和7年4月から、スプレー缶・カセットガス缶の区分が危険ごみに変更された案内があります。",
+        sources: [sourceLabels.garbageList]
+      },
+      {
+        keywords: ["利用できる補助金", "補助金", "助成", "助成金", "知りたい"],
+        exampleQuestions: ["利用できる補助金を知りたい"],
+        title: "利用できる補助金",
+        answer: "標津町公式サイトには、暮らし、住まい、健康・福祉、子育て・教育、産業・しごとなどの補助・助成情報が掲載されています。",
+        procedure: "まず標津町公式サイトの「補助・助成」一覧から、目的に合う制度を確認してください。制度ごとに対象者、必要書類、申請先が異なります。",
+        contact: "制度ごとの担当窓口へ確認してください。代表電話／0153-82-2131",
+        note: "このチャットでは個別の受給可否は判断できません。最新情報と対象要件は公式サイトまたは担当窓口で確認してください。",
+        sources: [sourceLabels.subsidy]
+      },
+      {
+        keywords: ["子育て支援の補助金", "子育て", "補助金", "助成", "手当"],
+        exampleQuestions: ["子育て支援の補助金はある？"],
+        title: "子育て支援の補助金",
+        answer: "標津町公式サイトの補助・助成一覧では、子育てに関係する手当・助成として、児童手当、子ども医療費助成制度、物価高対応子育て応援手当などが案内されています。",
+        procedure: "利用したい制度名を確認し、各制度ページの案内に従って申請の要否や必要書類を確認してください。",
+        contact: "制度ごとの担当窓口へ確認してください。子育て関連の主な問い合わせは、住民生活課または保健福祉センターです。",
+        note: "制度により申請が必要なものと不要なものがあります。対象期間や要件が変わる場合があるため、最新情報を確認してください。",
+        sources: [sourceLabels.subsidy, sourceLabels.childSupportPayment, sourceLabels.allowance, sourceLabels.medical]
+      },
+      {
+        keywords: ["申請方法", "申請", "手続き", "方法", "教えて"],
+        exampleQuestions: ["申請方法を教えて"],
+        title: "補助金の申請方法",
+        answer: "補助金や助成制度の申請方法は、制度ごとに異なります。",
+        procedure: "標津町公式サイトの「補助・助成」一覧から該当する制度ページを開き、対象者、申請書、必要書類、提出先、期限を確認してください。",
+        contact: "制度ごとの担当窓口へ確認してください。代表電話／0153-82-2131",
+        note: "締切や予算、対象要件により利用できない場合があります。個別の可否は担当窓口へ確認してください。",
+        sources: [sourceLabels.subsidy]
+      }
+    ];
+
+    const unsupportedKeywords = ["転入届", "転入", "引っ越し", "引越し", "補助金", "助成金"];
+
+    const fallbackAnswer = formatUnsupported();
+    const privacyWarning = [
+      "【回答】",
+      "個人情報らしき内容が含まれている可能性があります。",
+      "",
+      "【お願い】",
+      "この試作品では、名前、住所、電話番号、マイナンバー、口座番号などは入力しないでください。個人情報を除いて、制度名や知りたいことだけを入力してください。",
+      "",
+      "【参照元】",
+      "なし"
+    ].join("\n");
+
+    const messages = document.getElementById("messages");
+    const form = document.getElementById("chatForm");
+    const question = document.getElementById("question");
+    const clearButton = document.getElementById("clearButton");
+    const exampleTitle = document.getElementById("exampleTitle");
+    const exampleList = document.getElementById("exampleList");
+    let currentCategory = "";
+
+    const categoryLabels = ["出生届", "子育て支援", "転入届", "ごみ", "補助金"];
+    const selectCategoryMessage = [
+      "まずカテゴリを選択してください。",
+      "出生届、子育て支援、転入届、ごみ、補助金の中から選ぶと、質問できます。"
+    ].join("\n");
+
+    const categoryExamples = {
+      "出生届": [
+        "出生届はいつまでに出す？",
+        "出生届はどこに出す？",
+        "出生届に必要なものは？"
+      ],
+      "子育て支援": [
+        "児童手当について知りたい",
+        "子どもの医療費助成はある？",
+        "出産祝金について教えて"
+      ],
+      "転入届": [
+        "転入届に必要なものは？",
+        "転入届はいつまで？",
+        "マイナンバーカードの手続きは？"
+      ],
+      "ごみ": [
+        "燃えるごみはいつ出す？",
+        "粗大ごみの出し方は？",
+        "スプレー缶はどう捨てる？",
+        "乾電池はどう捨てる？"
+      ],
+      "補助金": [
+        "利用できる補助金を知りたい",
+        "子育て支援の補助金はある？",
+        "申請方法を教えて"
+      ]
+    };
+
+    const titleCategories = {
+      "出生届": "出生届",
+      "出生届の期限": "出生届",
+      "出生届に必要なもの": "出生届",
+      "出生届を出す場所": "出生届",
+      "子育て支援": "子育て支援",
+      "児童手当": "子育て支援",
+      "子ども医療費助成": "子育て支援",
+      "子育て相談": "子育て支援",
+      "出産祝金": "子育て支援",
+      "転入届": "転入届",
+      "転入届に必要なもの": "転入届",
+      "転入届の期限": "転入届",
+      "マイナンバーカードの手続き": "転入届",
+      "ごみ": "ごみ",
+      "燃えるごみ": "ごみ",
+      "燃えないごみ": "ごみ",
+      "資源ごみ": "ごみ",
+      "粗大ごみ": "ごみ",
+      "乾電池": "ごみ",
+      "スプレー缶": "ごみ",
+      "利用できる補助金": "補助金",
+      "子育て支援の補助金": "補助金",
+      "補助金の申請方法": "補助金"
+    };
+
+    function formatAnswer(answer) {
+      return [
+        `【${answer.title}】`,
+        "",
+        "【回答】",
+        answer.answer,
+        "",
+        "【手続き・窓口】",
+        answer.procedure,
+        "",
+        "【問い合わせ】",
+        answer.contact,
+        "",
+        "【注意】",
+        answer.note,
+        "",
+        "【参照元】",
+        answer.sources.join("\n")
+      ].join("\n");
+    }
+
+    function formatUnsupported() {
+      return [
+        "現在対応している内容は",
+        "・出生届",
+        "・子育て支援",
+        "・転入届",
+        "・ごみ",
+        "・補助金",
+        "です。"
+      ].join("\n");
+    }
+
+    function formatSelectCategory(category) {
+      return `${category}カテゴリを選択してください`;
+    }
+
+    function answerCategory(answer) {
+      return titleCategories[answer.title] || "";
+    }
+
+    function findBestAnswer(text, candidates) {
+      let best = null;
+      let bestScore = 0;
+
+      for (const answer of candidates) {
+        const score = answer.keywords.reduce((count, keyword) => {
+          return text.includes(keyword.toLowerCase()) ? count + 1 : count;
+        }, 0);
+        if (score > bestScore) {
+          best = answer;
+          bestScore = score;
+        }
+      }
+
+      return bestScore > 0 ? best : null;
+    }
+
+    function findExampleAnswer(input, candidates) {
+      return candidates.find((answer) => {
+        return (answer.exampleQuestions || []).some((example) => example === input);
+      }) || null;
+    }
+
+    function appendLinkedLine(parent, line) {
+      const urlPattern = /(https?:\/\/[^\s]+)/g;
+      let lastIndex = 0;
+      let match;
+
+      while ((match = urlPattern.exec(line)) !== null) {
+        parent.append(document.createTextNode(line.slice(lastIndex, match.index)));
+        const link = document.createElement("a");
+        link.href = match[0];
+        link.target = "_blank";
+        link.rel = "noopener";
+        link.textContent = match[0];
+        parent.append(link);
+        lastIndex = match.index + match[0].length;
+      }
+
+      parent.append(document.createTextNode(line.slice(lastIndex)));
+    }
+
+    function renderMessageText(bubble, text) {
+      const lines = text.split("\n");
+      const sourceIndex = lines.indexOf("【参照元】");
+
+      if (sourceIndex === -1) {
+        bubble.textContent = text;
+        return;
+      }
+
+      const mainLines = lines.slice(0, sourceIndex);
+      const sourceLines = lines.slice(sourceIndex + 1).filter((line) => line.trim());
+
+      mainLines.forEach((line) => {
+        const div = document.createElement("div");
+        div.className = "plain-line";
+        div.textContent = line;
+        bubble.appendChild(div);
+      });
+
+      const sourceBox = document.createElement("div");
+      sourceBox.className = "source-box";
+      const title = document.createElement("div");
+      title.className = "source-title";
+      title.textContent = "参照元";
+      sourceBox.appendChild(title);
+
+      sourceLines.forEach((line) => {
+        const div = document.createElement("div");
+        div.className = "source-item";
+        appendLinkedLine(div, line);
+        sourceBox.appendChild(div);
+      });
+
+      bubble.appendChild(sourceBox);
+    }
+
+    function addMessage(role, text) {
+      const item = document.createElement("div");
+      item.className = `message ${role}`;
+      const bubble = document.createElement("div");
+      bubble.className = "bubble";
+      renderMessageText(bubble, text);
+      item.appendChild(bubble);
+      messages.appendChild(item);
+      messages.scrollTop = messages.scrollHeight;
+    }
+
+    function renderExamples(category) {
+      exampleList.innerHTML = "";
+
+      if (!category) {
+        exampleTitle.textContent = "質問例";
+        const note = document.createElement("p");
+        note.className = "hint";
+        note.textContent = "カテゴリを選択すると質問例が表示されます。";
+        exampleList.appendChild(note);
+        return;
+      }
+
+      exampleTitle.textContent = `${category}の質問例`;
+      categoryExamples[category].forEach((example) => {
+        const button = document.createElement("button");
+        button.className = "example";
+        button.type = "button";
+        button.textContent = example;
+        button.addEventListener("click", () => submitQuestion(example));
+        exampleList.appendChild(button);
+      });
+    }
+
+    function normalize(value) {
+      return value.trim().toLowerCase();
+    }
+
+    function mayContainPersonalInfo(value) {
+      const patterns = [
+        /\d{3}-\d{4}/,
+        /\d{2,4}-\d{2,4}-\d{3,4}/,
+        /\d{12}/,
+        /マイナンバー(?!カード)|個人番号|口座番号|住所|氏名|名前/
+      ];
+      return patterns.some((pattern) => pattern.test(value));
+    }
+
+    function findAnswer(input) {
+      const text = normalize(input);
+
+      if (!currentCategory) {
+        return selectCategoryMessage;
+      }
+
+      if (categoryLabels.includes(input) && input !== currentCategory) {
+        return formatSelectCategory(input);
+      }
+
+      const categoryAnswers = answers.filter((answer) => answerCategory(answer) === currentCategory);
+      const exactExampleAnswer = findExampleAnswer(input, categoryAnswers);
+      if (exactExampleAnswer) {
+        return formatAnswer(exactExampleAnswer);
+      }
+
+      const mentionedCategory = categoryLabels.find((category) => category !== currentCategory && text.includes(category.toLowerCase()));
+      if (mentionedCategory) {
+        return formatSelectCategory(mentionedCategory);
+      }
+
+      if (unsupportedKeywords.some((keyword) => text.includes(keyword.toLowerCase())) && currentCategory !== "転入届" && currentCategory !== "補助金") {
+        return formatUnsupported();
+      }
+
+      const bestInCategory = findBestAnswer(text, categoryAnswers);
+      if (bestInCategory) {
+        return formatAnswer(bestInCategory);
+      }
+
+      const bestInOtherCategory = findBestAnswer(text, answers.filter((answer) => answerCategory(answer) !== currentCategory));
+      if (bestInOtherCategory && text.includes(bestInOtherCategory.title.toLowerCase())) {
+        return formatSelectCategory(answerCategory(bestInOtherCategory));
+      }
+
+      return fallbackAnswer;
+    }
+
+    function submitQuestion(value) {
+      const input = value.trim();
+      if (!currentCategory) {
+        addMessage("bot", selectCategoryMessage);
+        return;
+      }
+
+      if (!input) {
+        addMessage("bot", "質問を入力するか、回答例・カテゴリボタンを押してください。");
+        return;
+      }
+
+      addMessage("user", input);
+
+      if (mayContainPersonalInfo(input)) {
+        addMessage("bot", privacyWarning);
+        return;
+      }
+
+      addMessage("bot", findAnswer(input));
+    }
+
+    form.addEventListener("submit", (event) => {
+      event.preventDefault();
+      submitQuestion(question.value);
+      question.value = "";
+      question.focus();
+    });
+
+    clearButton.addEventListener("click", () => {
+      messages.innerHTML = "";
+      currentCategory = "";
+      question.value = "";
+      question.disabled = true;
+      question.placeholder = "まずカテゴリを選択してください";
+      renderExamples("");
+      showWelcome();
+    });
+
+    document.querySelectorAll(".category").forEach((button) => {
+      button.addEventListener("click", () => selectCategory(button.textContent.trim()));
+    });
+
+    function selectCategory(category) {
+      currentCategory = category;
+      question.disabled = false;
+      question.placeholder = `${category}について質問してください`;
+      renderExamples(category);
+      question.focus();
+      addMessage("bot", `${category}カテゴリを選択しました。質問を入力してください。`);
+    }
+
+    function showWelcome() {
+      addMessage("bot", [
+        "【回答】",
+        "こんにちは。",
+        "",
+        "標津町の制度や手続きについて案内します。",
+        "",
+        "対応内容",
+        "・出生届",
+        "・子育て支援",
+        "・転入届",
+        "・ごみ",
+        "・補助金",
+        "",
+        "まずカテゴリを選択してください。",
+        "",
+        "【使い方】",
+        "まずカテゴリを選択してください。カテゴリ選択後に質問できます。",
+        "",
+        "【注意】",
+        "個人情報は入力しないでください。",
+        "",
+        "【参照元】",
+        "回答内容の参照元は、各回答欄または「確認した主な情報」をご確認ください。"
+      ].join("\n"));
+    }
+
+    question.disabled = true;
+    renderExamples("");
+    showWelcome();
+  </script>
+</body>
+</html>
