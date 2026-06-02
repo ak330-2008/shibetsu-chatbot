@@ -89,7 +89,7 @@
       flex: 1;
       padding: 18px;
       overflow: auto;
-      max-height: 560px;
+      max-height: 640px;
     }
 
     .message {
@@ -295,7 +295,7 @@
 
       .messages {
         padding: 12px;
-        max-height: 520px;
+        max-height: 560px;
       }
 
       .bubble {
@@ -319,10 +319,7 @@
 
     <div class="notice">
       AIによる案内です。<br>
-      最新情報や個別の事情については、担当窓口または標津町公式サイトをご確認ください。<br>
-      <span class="privacy">個人情報は入力しないでください。</span><br>
-      <br>
-      名前、住所、電話番号、マイナンバー、口座番号などは入力不要です。
+      最新情報や個別の事情については、担当窓口または標津町公式サイトをご確認ください。
     </div>
 
     <div class="category-prompt">まずカテゴリを選択してください</div>
@@ -338,15 +335,12 @@
     <div class="layout">
       <section class="chat" aria-label="チャット">
         <div id="messages" class="messages" aria-live="polite"></div>
-        <form id="chatForm" class="composer">
-          <label for="question">質問を入力してください</label>
-          <textarea id="question" placeholder="まずカテゴリを選択してください"></textarea>
+        <div class="composer">
+          <p class="hint">カテゴリを選択してご利用ください</p>
           <div class="actions">
-            <button type="submit">質問する</button>
             <button class="secondary" type="button" id="clearButton">最初から</button>
           </div>
-          <p class="hint">質問する前に、上のカテゴリを選択してください。</p>
-        </form>
+        </div>
       </section>
 
       <aside class="side">
@@ -602,8 +596,6 @@
     ].join("\n");
 
     const messages = document.getElementById("messages");
-    const form = document.getElementById("chatForm");
-    const question = document.getElementById("question");
     const clearButton = document.getElementById("clearButton");
     const exampleTitle = document.getElementById("exampleTitle");
     const exampleList = document.getElementById("exampleList");
@@ -898,19 +890,9 @@
       addMessage("bot", findAnswer(input));
     }
 
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      submitQuestion(question.value);
-      question.value = "";
-      question.focus();
-    });
-
     clearButton.addEventListener("click", () => {
       messages.innerHTML = "";
       currentCategory = "";
-      question.value = "";
-      question.disabled = true;
-      question.placeholder = "まずカテゴリを選択してください";
       renderExamples("");
       showWelcome();
     });
@@ -921,31 +903,17 @@
 
     function selectCategory(category) {
       currentCategory = category;
-      question.disabled = false;
-      question.placeholder = `${category}について質問してください`;
       renderExamples(category);
-      question.focus();
-      addMessage("bot", `${category}カテゴリを選択しました。質問を入力してください。`);
+      addMessage("bot", `${category}カテゴリを選択しました。質問例を選択してください。`);
     }
 
     function showWelcome() {
       addMessage("bot", [
         "【回答】",
-        "こんにちは。",
-        "",
-        "標津町の制度や手続きについて案内します。",
-        "",
-        "対応内容",
-        "・出生届",
-        "・子育て支援",
-        "・転入届",
-        "・ごみ",
-        "・補助金",
-        "",
-        "まずカテゴリを選択してください。",
+        "標津町の制度や手続きを案内します。",
         "",
         "【使い方】",
-        "まずカテゴリを選択してください。カテゴリ選択後に質問できます。",
+        "上のカテゴリを選ぶと、質問例が表示されます。",
         "",
         "【注意】",
         "個人情報は入力しないでください。",
@@ -955,7 +923,6 @@
       ].join("\n"));
     }
 
-    question.disabled = true;
     renderExamples("");
     showWelcome();
   </script>
